@@ -1,5 +1,6 @@
 import { NoteError, speech, transcribe, understand } from "./api.js";
 import { callBacks, FLAGS, LANGUAGES, RULES, speaksNow, wordsToSpeak } from "./rules.js";
+import { inLanguage, isSample, loadSamples, sampleSpeech } from "./samples.js";
 import { all, put, remove, takeShared } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
@@ -41,6 +42,7 @@ function say(message, stay = false) {
 
 async function speechFor(note) {
   const wanted = language();
+  if (isSample(note)) return sampleSpeech(note, wanted);
   if (note.language !== wanted) {
     // Rewrite the summary in the new language, but never lower a warning already given.
     const { urgency, ...words } = await understand(note.transcript, personOf(note), wanted);
@@ -147,6 +149,48 @@ async function addNote(blob, personId) {
   state.notes.unshift(note);
   state.view = "home";
   await work(note);
+}
+
+// --- Samples --------------------------------------------------------------------
+
+async function trySamples() {
+  say("Getting the sample family…", true);
+  try {
+    const { people, notes } = await loadSamples(language());
+    for (const person of people) await put("people", person);
+    for (const note of notes) await put("notes", note);
+    state.people = [...state.people.filter((p) => !isSample(p)), ...people].sort((a, b) => a.name.localeCompare(b.name));
+    state.notes = [...state.notes.filter((n) => !isSample(n)), ...notes].sort((a, b) => b.createdAt - a.createdAt);
+  } catch {
+    say("The samples could not be loaded. Please check your connection.");
+    return;
+  }
+  say("");
+  state.view = "home";
+  render();
+  scrollTo(0, 0);
+  // Do what the app does when a note like this arrives.
+  await readAloud(state.notes.filter((n) => isSample(n) && n.urgency === "urgent"));
+}
+
+async function removeSamples() {
+  for (const note of state.notes.filter(isSample)) await dropNote(note);
+  // Keep a sample person who has been given a real note.
+  for (const person of state.people.filter((p) => isSample(p) && !state.notes.some((n) => n.personId === p.id))) {
+    await remove("people", person.id);
+    state.people = state.people.filter((p) => p !== person);
+  }
+  render();
+}
+
+/** Samples are saved in every language, so they switch at once and cost nothing. */
+async function changeLanguage() {
+  localStorage.setItem("language", language());
+  for (const note of state.notes.filter(isSample)) {
+    Object.assign(note, inLanguage(note, language()));
+    await save(note);
+  }
+  render();
 }
 
 // --- Dialogs ------------------------------------------------------------------
@@ -264,7 +308,7 @@ function noteCard(note) {
   const person = personOf(note);
   const flag = note.status === "ready" ? FLAGS[note.urgency] : "";
   return el("article", { className: flag ? "card flagged" : "card" },
-    el("div", { className: "who" }, el("h3", {}, person.name), el("span", { className: "soft" }, when(note.createdAt))),
+    el("div", { className: "who" }, el("h3", {}, person.name), el("span", { className: "soft" }, `${isSample(note) ? "Sample · " : ""}${when(note.createdAt)}`)),
     flag && el("p", { className: "flag" }, flag),
     note.status === "working" && el("p", { role: "status" }, state.progress.get(note.id) ?? "Working…"),
     note.status === "failed" && el("p", { className: "flag" }, note.error),
@@ -291,6 +335,8 @@ function homeView() {
     return [el("section", { className: "card empty" },
       el("h2", {}, "Too busy to listen? I'll listen for you."),
       el("p", {}, "Give me a voice note. I'll tell you the main point aloud, and what to talk about when you call back."),
+      button("Try it with a sample family", "main big", trySamples),
+      el("p", {}, "Or use your own voice notes:"),
       el("ol", {},
         el("li", {}, "Install this app from your browser menu."),
         el("li", {}, "In your chat app, hold a voice note and tap Share."),
@@ -301,6 +347,9 @@ function homeView() {
   const calls = callBacks(state.people, state.notes);
   const rest = state.notes.filter((n) => !waiting.includes(n));
   return [
+    state.notes.some(isSample) && el("section", { className: "card" },
+      el("p", {}, "This is a sample family. The people and their notes are invented."),
+      el("div", { className: "row" }, button("Remove the samples", "plain", removeSamples))),
     waiting.length > 0 && el("section", {},
       el("h2", {}, waiting.length === 1 ? "1 note waiting for you" : `${waiting.length} notes waiting for you`),
       waiting.length > 1 && button("Read them all to me", "main big", () => readAloud([...waiting].reverse())),
@@ -338,7 +387,7 @@ async function start() {
 
   const saved = localStorage.getItem("language");
   $("language").append(...Object.entries(LANGUAGES).map(([code, name]) => el("option", { value: code, selected: code === saved }, name)));
-  $("language").addEventListener("change", () => localStorage.setItem("language", language()));
+  $("language").addEventListener("change", changeLanguage);
   for (const view of ["home", "people"]) {
     $(`tab-${view}`).addEventListener("click", () => {
       state.view = view;

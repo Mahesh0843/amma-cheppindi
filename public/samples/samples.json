@@ -1,0 +1,166 @@
+{
+  "people": [
+    {
+      "id": "sample-amma",
+      "name": "Amma",
+      "relation": "Mother",
+      "rule": "now"
+    },
+    {
+      "id": "sample-kiran",
+      "name": "Kiran",
+      "relation": "Friend",
+      "rule": "later"
+    },
+    {
+      "id": "sample-neha",
+      "name": "Neha",
+      "relation": "Friend",
+      "rule": "short"
+    }
+  ],
+  "notes": [
+    {
+      "id": "amma-dizzy",
+      "personId": "sample-amma",
+      "minutesAgo": 2,
+      "transcript": "నాన్న, పొద్దున్నుంచి కొంచెం కళ్ళు తిరుగుతున్నాయి. బాత్రూంలో ఒకసారి పడిపోయాను కూడా. పర్లేదులే, నువ్వు కంగారు పడకు, నీ పని చూసుకో.",
+      "urgency": "urgent",
+      "versions": {
+        "te-IN": {
+          "spoken": "అమ్మ పొద్దున్నుంచి కళ్ళు తిరుగుతున్నాయని, బాత్రూంలో పడిపోయానని చెప్పారు. మీరు కంగారు పడొద్దని అన్నారు.",
+          "ask": [
+            "కళ్ళు తిరగడానికి ఏం చేశారు?"
+          ],
+          "tell": []
+        },
+        "hi-IN": {
+          "spoken": "अम्मा ने बताया कि उन्हें सुबह से चक्कर आ रहे हैं और वे बाथरूम में गिर भी गई थीं। वे कह रही हैं कि आप चिंता न करें।",
+          "ask": [
+            "चक्कर आने के बाद उन्होंने क्या किया?"
+          ],
+          "tell": []
+        },
+        "en-IN": {
+          "spoken": "Amma said she has been feeling dizzy since morning and fell in the bathroom. She told you not to worry and to focus on your work.",
+          "ask": [
+            "How are you feeling now?"
+          ],
+          "tell": []
+        }
+      }
+    },
+    {
+      "id": "kiran-movie",
+      "personId": "sample-kiran",
+      "minutesAgo": 47,
+      "transcript": "మామా, రేపు సాయంత్రం సినిమాకి వెళ్దామా? టికెట్లు నేను బుక్ చేస్తా. నువ్వు వస్తావో లేదో త్వరగా చెప్పు.",
+      "urgency": "normal",
+      "versions": {
+        "te-IN": {
+          "spoken": "కిరణ్ రేపు సాయంత్రం సినిమాకి వెళ్దామని టికెట్లు తానే బుక్ చేస్తానంటున్నారు, మీరు వస్తారో లేదో త్వరగా చెప్పమంటున్నారు.",
+          "ask": [],
+          "tell": [
+            "రేపు సాయంత్రం సినిమాకి వెళ్తారా?"
+          ]
+        },
+        "hi-IN": {
+          "spoken": "किरण कल शाम को फिल्म देखने जाना चाहते हैं और टिकट वे खुद बुक करेंगे। वे जानना चाहते हैं कि आप आ रहे हैं या नहीं।",
+          "ask": [
+            "वे कौन सी फिल्म देखने जा रहे हैं?"
+          ],
+          "tell": [
+            "आप आ रहे हैं या नहीं"
+          ]
+        },
+        "en-IN": {
+          "spoken": "Kiran is asking if you want to go to the movie tomorrow evening. He will book the tickets and wants you to tell him quickly if you can come.",
+          "ask": [
+            "Are you free tomorrow evening?"
+          ],
+          "tell": [
+            "If you can come"
+          ]
+        }
+      }
+    },
+    {
+      "id": "neha-party",
+      "personId": "sample-neha",
+      "minutesAgo": 95,
+      "transcript": "यार मेरा प्रमोशन हो गया। इस शनिवार को शाम 7:00 बजे मेरे घर पर पार्टी है। तुम आ रहे हो ना? और अपनी माँ को भी साथ लाना।",
+      "urgency": "normal",
+      "versions": {
+        "te-IN": {
+          "spoken": "Neha కి ప్రమోషన్ వచ్చిందని, ఈ శనివారం సాయంత్రం 7 గంటలకు పార్టీకి రమ్మని, మీ అమ్మను కూడా తీసుకురమ్మని అడుగుతున్నారు.",
+          "ask": [
+            "పార్టీకి ఇంకెవరు వస్తున్నారు?"
+          ],
+          "tell": [
+            "శనివారం సాయంత్రం 7 గంటలకు పార్టీకి రావాలి",
+            "మీ అమ్మను కూడా తీసుకురావాలి"
+          ]
+        },
+        "hi-IN": {
+          "spoken": "नेहा का प्रमोशन हो गया है और वे इस शनिवार शाम 7:00 बजे अपने घर पार्टी रख रही हैं। वे चाहती हैं कि आप आएं और अपनी माँ को भी साथ लाएं।",
+          "ask": [
+            "पार्टी में और कौन आ रहा है?"
+          ],
+          "tell": [
+            "शाम 7:00 बजे घर पर पार्टी में आएं",
+            "अपनी माँ को भी साथ लाएं"
+          ]
+        },
+        "en-IN": {
+          "spoken": "Neha got a promotion, and she is having a party at her house this Saturday at 7 PM. She wants you to come and bring your mother along.",
+          "ask": [
+            "How did you celebrate the promotion?"
+          ],
+          "tell": [
+            "To come to the party",
+            "To bring your mother"
+          ]
+        }
+      }
+    },
+    {
+      "id": "amma-news",
+      "personId": "sample-amma",
+      "minutesAgo": 180,
+      "transcript": "నాన్నా, ఎలా ఉన్నావు? ఇక్కడ అందరం బాగున్నాం. నిన్న మీ పిన్ని వాళ్ళు ఇంటికి వచ్చారు. వాళ్ళకి నేను పులిహోర గారెలు చేసి పెట్టాను. అందరూ నిన్ను అడిగారు. మన ఇంటి వెనక మామిడి చెట్టు ఈసారి బాగా పూత పూసింది. రిటైర్ అయ్యాక నాకు కూడా బాగా టైం దొరుకుతోంది. పక్కింటి లక్ష్మి గారితో కలిసి కుట్టు పని నేర్చుకుంటున్నాను. నీ కోసం ఒక చొక్కా కుట్టాలని అనుకుంటున్నాను. నీ కొలతలు పంపించు. వచ్చే నెల 15వ తారీఖున మీ అక్క వాళ్ళ గృహప్రవేశం ఉంది. నువ్వు తప్పకుండా రావాలి. సెలవు దొరుకుతుందో లేదో ముందే చెప్పు.",
+      "urgency": "normal",
+      "versions": {
+        "te-IN": {
+          "spoken": "అమ్మ అందరం బాగున్నామని, వచ్చే నెల 15వ తేదీన అక్క గృహప్రవేశానికి తప్పకుండా రావాలని అడుగుతున్నారు.",
+          "ask": [
+            "కుట్టు పని ఎలా నేర్చుకుంటున్నారు?"
+          ],
+          "tell": [
+            "చొక్కా కుట్టడానికి కొలతలు పంపించమని",
+            "సెలవు దొరుకుతుందో లేదో ముందుగా చెప్పమని"
+          ]
+        },
+        "hi-IN": {
+          "spoken": "अम्मा ने बताया कि वे सब ठीक हैं, कल पिन्नी के लोग आए थे। वे कह रही हैं कि अगले महीने 15 तारीख को आपकी बहन के गृह प्रवेश में आपको आना है, और छुट्टी पहले से बता दें।",
+          "ask": [
+            "कुट्टी का काम कैसा चल रहा है?"
+          ],
+          "tell": [
+            "चोगा सिलने के लिए नाप भेजें",
+            "छुट्टी के बारे में पहले बताएँ"
+          ]
+        },
+        "en-IN": {
+          "spoken": "Amma says everyone is doing well and your aunt's family visited yesterday. She is learning tailoring and wants your measurements to stitch a shirt for you, and asks you to confirm if you can attend your sister's housewarming on the 15th of next month.",
+          "ask": [
+            "How is the mango tree doing?"
+          ],
+          "tell": [
+            "Your measurements",
+            "If you can get leave"
+          ]
+        }
+      }
+    }
+  ]
+}

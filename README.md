@@ -30,9 +30,17 @@ Silent parts are never sent, because speech-to-text can invent a word for pure s
 
 **How well does the urgency check work?** On 50 invented notes, all the serious ones were flagged, including people who said "don't worry" ("I fell in the bathroom, but it's fine"), and no everyday note was. The question was written using 24 of those notes, and 16 were new to it. Real families will say things these notes don't cover, so the original is always one tap away.
 
+## Try it without a voice note
+
+Tap **Try it with a sample family**. The people and notes are invented, and their voices are made with Bulbul. The answers were made by the same Sarvam calls the app uses, then saved, so samples work in all three languages without spending credits.
+
+## Spending limit
+
+Every Sarvam call is priced and counted before it is made. `RUPEES_PER_DAY` and `RUPEES_PER_VISITOR` in `wrangler.toml` set how much everyone together, and each visitor, can spend in a day. If the counter fails, nothing is spent. It stores amounts and a scrambled visitor ID that changes daily, never what notes say.
+
 ## Privacy
 
-- People and notes are saved only in your browser. The server has no database.
+- People and notes are saved only in your browser. The server never stores them.
 - The sound and words are sent to Sarvam AI to be understood. Please tell your family.
 - The server does not log what notes say.
 
@@ -63,8 +71,9 @@ Run the checks with `npm test` and `npm run typecheck`.
 - [x] The whole flow, tested in Chrome
 - [x] Tested with the real Sarvam API, using invented notes in Telugu, Hindi and English
 - [ ] Test sharing from WhatsApp on an Android phone
-- [ ] Daily spending limit, then a public link
-- [ ] Sample notes that anyone can try
+- [x] A daily spending limit
+- [x] A sample family that anyone can try
+- [ ] A public link
 
 ## Limits
 

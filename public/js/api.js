@@ -5,6 +5,7 @@ const MESSAGES = {
   bad_key: "Sarvam did not accept the server's key.",
   no_credits: "The Sarvam credits have run out.",
   slow_down: "Too many notes at once. Wait a minute, then try again.",
+  daily_limit: "Today's free limit is used up. It starts again at midnight, India time. The sample family still works.",
   offline: "You seem to be offline. Try again when you have a connection.",
   unreadable: "This file could not be opened as audio.",
   too_long: "This note is longer than 10 minutes. Please listen to it yourself.",

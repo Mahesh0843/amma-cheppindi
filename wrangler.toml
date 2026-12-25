@@ -13,5 +13,17 @@ name = "LIMITER"
 namespace_id = "7301"
 simple = { limit = 40, period = 60 }
 
+# Counts what is spent each day, so strangers cannot use up the credits.
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "Budget"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Budget"]
+
 [vars]
+# A typical note costs under one rupee. Both limits start again at midnight in India.
+RUPEES_PER_DAY = "25"
+RUPEES_PER_VISITOR = "6"
 SARVAM_BASE = "https://api.sarvam.ai"

@@ -1,10 +1,16 @@
+import { type Budget, cost, indiaDay } from "./budget";
 import { isSpoken } from "./languages";
 import { gist, SarvamError, type SarvamEnv, speak, transcribe, urgentProbability } from "./sarvam";
 import { urgencyFrom } from "./urgency";
 
+export { Budget } from "./budget";
+
 export interface Env extends SarvamEnv {
   ASSETS: Fetcher;
   LIMITER?: RateLimit;
+  BUDGET: DurableObjectNamespace<Budget>;
+  RUPEES_PER_DAY: string;
+  RUPEES_PER_VISITOR: string;
 }
 
 // 30 seconds of 16 kHz mono 16-bit audio is about 960 KB.
@@ -55,10 +61,24 @@ function readKeyterms(request: Request): string[] {
   return [];
 }
 
+/** Counts the cost before each Sarvam call. If the counter is broken, nothing is spent. */
+async function charge(request: Request, env: Env, paise: number): Promise<void> {
+  // An IPv6 visitor owns a whole /64, so only the first half identifies them.
+  const ip = request.headers.get("cf-connecting-ip") ?? "local";
+  const address = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+  const day = indiaDay();
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day} ${address}`));
+  const visitor = [...new Uint8Array(hash, 0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const limits = { everyone: Number(env.RUPEES_PER_DAY) * 100, visitor: Number(env.RUPEES_PER_VISITOR) * 100 };
+  const allowed = await env.BUDGET.get(env.BUDGET.idFromName("all")).spend(day, visitor, paise, limits);
+  if (!allowed) throw new BadRequest("daily_limit", 429);
+}
+
 async function handleTranscribe(request: Request, env: Env): Promise<Response> {
   const wav = await readBody(request, MAX_AUDIO_BYTES);
   const head = new TextDecoder("latin1").decode(wav.slice(0, 12));
   if (!head.startsWith("RIFF") || !head.endsWith("WAVE")) throw new BadRequest("not_wav");
+  await charge(request, env, cost.transcribe(wav.byteLength));
   return json(await transcribe(env, wav, readKeyterms(request)));
 }
 
@@ -67,6 +87,7 @@ async function handleUnderstand(request: Request, env: Env): Promise<Response> {
   const transcript = text(body.transcript, MAX_TRANSCRIPT);
   if (!transcript) throw new BadRequest("empty_transcript");
   if (!isSpoken(body.language)) throw new BadRequest("bad_language");
+  await charge(request, env, cost.understand(transcript.length));
   const [probability, summary] = await Promise.all([
     // A failed check becomes "unknown", which the app shows as "please listen".
     urgentProbability(env, transcript).catch(() => null),
@@ -85,6 +106,7 @@ async function handleSpeak(request: Request, env: Env): Promise<Response> {
   const words = text(body.text, MAX_SPOKEN);
   if (!words) throw new BadRequest("empty_text");
   if (!isSpoken(body.language)) throw new BadRequest("bad_language");
+  await charge(request, env, cost.speak(words.length));
   const res = await speak(env, words, body.language);
   return new Response(res.body, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }

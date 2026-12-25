@@ -4,6 +4,8 @@
 export const SPOKEN = {
   "te-IN": {
     name: "Telugu",
+    script: "Telugu script",
+    letters: /\p{Script=Telugu}/u,
     speaker: "sravani_te_companion",
     example: {
       sender: "అమ్మమ్మ",
@@ -18,6 +20,8 @@ export const SPOKEN = {
   },
   "hi-IN": {
     name: "Hindi",
+    script: "Devanagari script",
+    letters: /\p{Script=Devanagari}/u,
     speaker: "roopa_hi_companion",
     example: {
       sender: "नानी",
@@ -32,6 +36,8 @@ export const SPOKEN = {
   },
   "en-IN": {
     name: "Indian English",
+    script: "English letters",
+    letters: /[a-z]/iu,
     speaker: "shalini_en_companion",
     example: {
       sender: "Grandma",
@@ -47,6 +53,15 @@ export const SPOKEN = {
 } as const;
 
 export type SpokenLanguage = keyof typeof SPOKEN;
+
+/**
+ * True if the text is in another language's script, which the voice would
+ * read badly. English words are welcome in every language.
+ */
+export function wrongScript(text: string, language: SpokenLanguage): boolean {
+  const { letters } = SPOKEN[language];
+  return !letters.test(text) || [...text].some((c) => /\p{L}/u.test(c) && !/\p{Script=Latin}/u.test(c) && !letters.test(c));
+}
 
 export function isSpoken(code: unknown): code is SpokenLanguage {
   return typeof code === "string" && Object.hasOwn(SPOKEN, code);
