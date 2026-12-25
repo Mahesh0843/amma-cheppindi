@@ -50,6 +50,7 @@ const routes = {
 };
 
 createServer(async (req, res) => {
+  if (req.method !== "POST") return res.writeHead(405).end();
   const chunks = [];
   for await (const c of req) chunks.push(c);
   const request = new Request(`http://mock${req.url}`, { method: req.method, headers: req.headers, body: Buffer.concat(chunks) });

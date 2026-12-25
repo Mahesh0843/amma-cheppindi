@@ -25,6 +25,11 @@ const language = () => $("language").value;
 const personOf = (note) => state.people.find((p) => p.id === note.personId) ?? { name: "Someone", relation: "", rule: "short", words: [] };
 const when = (time) => new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(time);
 
+/** Saves a note, unless it was deleted while something was still working on it. */
+async function save(note) {
+  if (state.notes.includes(note)) await put("notes", note);
+}
+
 let statusTimer;
 function say(message, stay = false) {
   clearTimeout(statusTimer);
@@ -35,10 +40,18 @@ function say(message, stay = false) {
 // --- Speaking ---------------------------------------------------------------
 
 async function speechFor(note) {
-  if (!note.speech || note.speechLanguage !== language()) {
-    note.speechLanguage = language();
-    note.speech = await speech(wordsToSpeak(note, note.speechLanguage), note.speechLanguage);
-    await put("notes", note);
+  const wanted = language();
+  if (note.language !== wanted) {
+    // Rewrite the summary in the new language, but never lower a warning already given.
+    const { urgency, ...words } = await understand(note.transcript, personOf(note), wanted);
+    if (note.urgency === "unknown") note.urgency = urgency;
+    Object.assign(note, words, { language: wanted, speech: null });
+    await save(note);
+    render();
+  }
+  if (!note.speech) {
+    note.speech = await speech(wordsToSpeak(note, wanted), wanted);
+    await save(note);
   }
   return note.speech;
 }
@@ -71,7 +84,7 @@ async function readAloud(notes) {
       await playBlob(blob);
       if (run !== playRun) return;
       note.heard = true;
-      await put("notes", note);
+      await save(note);
       say("");
     } catch (error) {
       if (run !== playRun) return;
@@ -95,6 +108,7 @@ function stopReading() {
 
 async function work(note) {
   const person = personOf(note);
+  const wanted = language();
   const step = (label) => {
     state.progress.set(note.id, label);
     render();
@@ -107,19 +121,19 @@ async function work(note) {
       note.transcript = await transcribe(note.audio, person.words ?? [], (done, total) => {
         if (total > 1) step(`Listening… part ${done} of ${total}`);
       });
-      await put("notes", note);
+      await save(note);
     }
     step("Finding the main point…");
-    Object.assign(note, await understand(note.transcript, person, language()));
+    Object.assign(note, await understand(note.transcript, person, wanted), { language: wanted, speech: null });
     note.status = "ready";
   } catch (error) {
     note.status = "failed";
     note.error = error instanceof NoteError ? error.message : "Something went wrong. Please try again.";
   }
   state.progress.delete(note.id);
-  await put("notes", note);
+  await save(note);
   render();
-  if (note.status !== "ready") return;
+  if (note.status !== "ready" || !state.notes.includes(note)) return;
   if (speaksNow(person.rule, note.urgency)) await readAloud([note]);
   else say(person.rule === "later" ? `Kept for later: ${person.name}` : `New from ${person.name}`);
 }
@@ -205,8 +219,12 @@ function confirmDelete(title, detail, action) {
 }
 
 async function dropNote(note) {
+  // Out of the list first, so nothing still running can save it again.
+  state.notes = state.notes.filter((n) => n !== note);
+  if (state.reading === note.id) stopReading();
+  URL.revokeObjectURL(urls.get(note.id));
+  urls.delete(note.id);
   await remove("notes", note.id);
-  state.notes = state.notes.filter((n) => n.id !== note.id);
 }
 
 function deletePerson(person) {
@@ -314,6 +332,10 @@ function render() {
 // --- Start ------------------------------------------------------------------------
 
 async function start() {
+  // Load first: a note added before this would not find its person.
+  state.people = (await all("people")).sort((a, b) => a.name.localeCompare(b.name));
+  state.notes = (await all("notes")).sort((a, b) => b.createdAt - a.createdAt);
+
   const saved = localStorage.getItem("language");
   $("language").append(...Object.entries(LANGUAGES).map(([code, name]) => el("option", { value: code, selected: code === saved }, name)));
   $("language").addEventListener("change", () => localStorage.setItem("language", language()));
@@ -330,8 +352,6 @@ async function start() {
     if (file) askWho(file);
   });
 
-  state.people = (await all("people")).sort((a, b) => a.name.localeCompare(b.name));
-  state.notes = (await all("notes")).sort((a, b) => b.createdAt - a.createdAt);
   for (const note of state.notes.filter((n) => n.status === "working")) {
     note.status = "failed";
     note.error = "The app closed before this note was finished.";

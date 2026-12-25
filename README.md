@@ -4,7 +4,7 @@
 
 Built for the Sarvam Year-End Hackathon, Resolution 06: *Call Family More*.
 
-My mom retired, and she sends voice notes. So do my family and friends. When I'm busy or outside, I can't play them all, and by evening I've forgotten to call. This app doesn't answer for me. It helps me call.
+My mom retired, and she sends voice notes. So do my family and friends. When I'm busy or outside, I can't play them. This app doesn't answer for me. It helps me call.
 
 ## What it does
 
