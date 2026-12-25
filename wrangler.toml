@@ -18,9 +18,18 @@ simple = { limit = 40, period = 60 }
 name = "BUDGET"
 class_name = "Budget"
 
+# Holds locked call notes until the owner's app collects them.
+[[durable_objects.bindings]]
+name = "MAILBOX"
+class_name = "Mailbox"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Budget"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Mailbox"]
 
 [vars]
 # A typical note costs under one rupee. Both limits start again at midnight in India.

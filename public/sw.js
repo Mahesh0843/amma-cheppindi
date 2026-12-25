@@ -1,5 +1,5 @@
-const SHELL = "shell-v2";
-const FILES = ["/", "/app.css", "/js/app.js", "/js/api.js", "/js/audio.js", "/js/rules.js", "/js/samples.js", "/js/store.js", "/icons/icon-192.png", "/manifest.webmanifest"];
+const SHELL = "shell-v3";
+const FILES = ["/", "/app.css", "/js/app.js", "/js/api.js", "/js/audio.js", "/js/box.js", "/js/rules.js", "/js/samples.js", "/js/store.js", "/icons/icon-192.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));

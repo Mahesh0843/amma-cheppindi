@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Budget, cost, indiaDay } from "../src/budget.ts";
 import worker from "../src/index.ts";
+import { Mailbox } from "../src/mailbox.ts";
 import { wrongScript } from "../src/languages.ts";
 import { toWav } from "../public/js/audio.js";
 
@@ -9,9 +10,18 @@ const memory = () => {
   const data = new Map();
   return {
     get: async (key) => data.get(key),
+    list: async ({ prefix }) => new Map([...data].filter(([key]) => key.startsWith(prefix))),
+    delete: async (keys) => keys.forEach((key) => data.delete(key)),
+    getAlarm: async () => null,
+    setAlarm: async () => {},
+    deleteAlarm: async () => {},
     put: async (key, value) => (typeof key === "object" ? Object.entries(key).forEach(([k, v]) => data.set(k, v)) : data.set(key, value)),
     deleteAll: async () => data.clear(),
   };
+};
+const mailboxes = () => {
+  const made = new Map();
+  return { idFromName: String, get: (name) => made.get(name) ?? made.set(name, new Mailbox({ storage: memory() }, {})).get(name) };
 };
 const counter = () => {
   const budget = new Budget({ storage: memory() }, {});
@@ -25,7 +35,7 @@ const summary = { spoken: "Amma is well.", ask: ["Her day", " ", 7], tell: [] };
 const chat = (content) => Response.json({ choices: [{ message: { content } }] });
 
 let sarvam;
-beforeEach(() => (env.BUDGET = counter()));
+beforeEach(() => Object.assign(env, { BUDGET: counter(), MAILBOX: mailboxes() }));
 beforeEach(() => vi.stubGlobal("fetch", (sarvam = vi.fn())));
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -95,6 +105,15 @@ describe("the daily limit", () => {
   });
 });
 
+it("counts mailbox visits apart from Sarvam calls", async () => {
+  const keys = [];
+  env.LIMITER = { limit: async ({ key }) => (keys.push(key), { success: true }) };
+  await post("/api/box", "{}");
+  await post("/api/speak", "{}");
+  delete env.LIMITER;
+  expect(keys).toEqual(["box local", "local"]);
+});
+
 it("sends audio to Saaras with the names to listen for", async () => {
   sarvam.mockResolvedValue(Response.json({ transcript: "నమస్తే", language_code: "te-IN" }));
   const res = await post("/api/transcribe", toWav(new Float32Array(1600)), { "x-keyterms": encodeURIComponent('["రవి","Guntur"]') });
@@ -159,4 +178,87 @@ it("knows when text is in the wrong script, and allows English words", () => {
   expect(wrongScript("अम्मा ठीक हैं।", "hi-IN")).toBe(false);
   expect(wrongScript("Amma is well.", "en-IN")).toBe(false);
   expect(wrongScript("Amma is well.", "te-IN")).toBe(true);
+});
+
+describe("a call", () => {
+  const call = (turns, more) => post("/api/reply", JSON.stringify({ owner: "Mahesh", caller: "Amma", relation: "Mother", status: "In a meeting", language: "en-IN", turns, ...more }));
+  const said = (text) => ({ who: "caller", text });
+  const sarvamSays = (urgent, replies) => sarvam.mockImplementation(async (url) => {
+    if (!url.endsWith("/systemone")) return chat(JSON.stringify(replies.shift()));
+    return urgent === null ? new Response("{}", { status: 500 }) : Response.json({ answers: { urgent: { noul: urgent } } });
+  });
+  const instructions = () => JSON.parse(sarvam.mock.calls.find(([url]) => url.endsWith("/completions"))[1].body).messages[0].content;
+
+  it("answers, and passes on what the owner wants callers to know", async () => {
+    sarvamSays(0.05, [{ say: "I will tell Mahesh.", end: false }]);
+    expect(await (await call([said("Tell him I called")])).json()).toEqual({ say: "I will tell Mahesh.", end: false, worry: false });
+    expect(instructions()).toContain('"In a meeting"');
+    expect(instructions()).not.toContain("IMPORTANT");
+  });
+
+  it("puts safety first when Prism is worried", async () => {
+    sarvamSays(0.9, [{ say: "Please phone Mahesh again now.", end: false }]);
+    expect((await (await call([said("I fell, but it's fine")])).json()).worry).toBe(true);
+    expect(instructions()).toContain("IMPORTANT");
+  });
+
+  it("still answers when the urgency check fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    sarvamSays(null, [{ say: "I will tell Mahesh.", end: false }]);
+    expect((await call([said("Hello")])).status).toBe(200);
+  });
+
+  it("asks again when the reply is in the wrong script, then gives up", async () => {
+    sarvamSays(0.05, [{ say: "సరే", end: false }, { say: "Okay.", end: false }, { say: "సరే", end: false }, { say: "సరే", end: false }]);
+    expect((await (await call([said("Hello")])).json()).say).toBe("Okay.");
+    expect((await call([said("Hello")])).status).toBe(502);
+  });
+
+  it("ends after eight things said", async () => {
+    sarvamSays(0.05, [{ say: "Goodbye.", end: false }]);
+    expect((await (await call(Array.from({ length: 8 }, () => said("And one more thing")))).json()).end).toBe(true);
+  });
+
+  it.each([[[]], [[{ who: "assistant", text: "Hello" }]], ["x"], [[null]]])("refuses turns that do not end with the caller: %j", async (turns) => {
+    expect((await call(turns)).status).toBe(400);
+    expect(sarvam).not.toHaveBeenCalled();
+  });
+});
+
+describe("the mailbox", () => {
+  const box = "b".repeat(22), owner = "o".repeat(43), n = (i) => String(i).padStart(16, "n");
+  const ask = async (action, more) => { const r = await post("/api/box", JSON.stringify({ box, action, ...more })); return [r.status, await r.json()]; };
+
+  it("gives notes only to the owner, and keeps them until they are saved", async () => {
+    expect((await ask("read"))[0]).toBe(404);
+    await ask("save", { owner, data: "hello" });
+    expect(await ask("read")).toEqual([200, { data: "hello" }]);
+    await ask("leave", { note: n(1), data: "part", done: false });
+    expect((await ask("take", { owner, saved: [] }))[1].notes).toEqual([]);
+    await ask("leave", { note: n(1), data: "whole", done: true });
+    expect((await ask("take", { owner: "x".repeat(43), saved: [n(1)] }))[0]).toBe(404);
+    for (const _ of [1, 2]) expect((await ask("take", { owner, saved: [] }))[1].notes).toEqual([{ id: n(1), data: "whole" }]);
+    expect((await ask("take", { owner, saved: [n(1)] }))[1].notes).toEqual([]);
+  });
+
+  it("delivers a call that broke off without a goodbye", async () => {
+    await ask("save", { owner, data: "hello" });
+    await ask("leave", { note: n(1), data: "part", done: false });
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 100_000);
+    expect((await ask("take", { owner, saved: [] }))[1].notes).toHaveLength(1);
+  });
+
+  it("cannot be taken over, filled up, or used after it is removed", async () => {
+    await ask("save", { owner, data: "hello" });
+    expect((await ask("save", { owner: "x".repeat(43), data: "mine" }))[0]).toBe(404);
+    for (let i = 0; i < 20; i++) await ask("leave", { note: n(i), data: "x", done: true });
+    expect((await ask("leave", { note: n(99), data: "x", done: true }))[0]).toBe(404);
+    expect((await ask("remove", { owner: "x".repeat(43) }))[0]).toBe(404);
+    await ask("remove", { owner });
+    expect((await ask("leave", { note: n(1), data: "x", done: true }))[0]).toBe(404);
+  });
+
+  it.each([{ box: "short" }, { action: "peek" }, { action: "leave", note: "../x", data: "x" }, { action: "save", owner, data: "x".repeat(40_001) }])("refuses %j", async (more) => {
+    expect((await ask("read", more))[0]).toBe(400);
+  });
 });

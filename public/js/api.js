@@ -1,3 +1,4 @@
+import { lock, unlock } from "./box.js";
 import { decode, hasSound, MAX_NOTE_SECONDS, RATE, splitPoints, toWav } from "./audio.js";
 
 const MESSAGES = {
@@ -9,6 +10,7 @@ const MESSAGES = {
   offline: "You seem to be offline. Try again when you have a connection.",
   unreadable: "This file could not be opened as audio.",
   too_long: "This note is longer than 10 minutes. Please listen to it yourself.",
+  no_box: "This call link no longer works.",
   no_words: "No words were heard in this note. Please listen to it yourself.",
 };
 
@@ -58,6 +60,28 @@ export async function transcribe(blob, keyterms, onProgress) {
   const transcript = texts.filter(Boolean).join(" ");
   if (!transcript) throw new NoteError("no_words");
   return transcript;
+}
+
+/** One thing said on a call. It is never longer than Saaras allows. */
+export async function transcribeSpeech(samples, keyterms) {
+  const headers = { "content-type": "audio/wav", "x-keyterms": encodeURIComponent(JSON.stringify(keyterms)) };
+  return (await post("/api/transcribe", toWav(samples), headers)).transcript.trim();
+}
+
+export const answer = (about, turns) =>
+  postJson("/api/reply", { owner: about.me, caller: about.you, relation: about.relation, status: about.status, language: about.language, turns });
+
+const mailbox = (box, action, more) => postJson("/api/box", { box: box.id, action, ...more });
+
+export const saveBox = async (box, about) => mailbox(box, "save", { owner: box.owner, data: await lock(box, about) });
+export const readBox = async (box) => unlock(box, (await mailbox(box, "read")).data);
+export const removeBox = (box) => mailbox(box, "remove", { owner: box.owner });
+export const leaveNote = async (box, note, value, done) => mailbox(box, "leave", { note, data: await lock(box, value), done });
+
+/** Deletes the notes already saved on this phone, then returns new ones. */
+export async function takeNotes(box, saved) {
+  const { notes } = await mailbox(box, "take", { owner: box.owner, saved });
+  return Promise.all(notes.map(async ({ id, data }) => ({ id, ...(await unlock(box, data)) })));
 }
 
 export const understand = (transcript, person, language) =>

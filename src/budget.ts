@@ -14,6 +14,8 @@ export const cost = {
   transcribe: (bytes: number) => Math.ceil((bytes / 32_000 / 60) * SPEECH_TO_TEXT_PER_MINUTE),
   /** Prism and Sarvam 105B cost ₹4 to ₹25 per million tokens. */
   understand: (characters: number) => 3 + Math.ceil(characters / 1_000),
+  /** The instructions are sent again on each turn of a call. */
+  reply: (characters: number) => 3 + Math.ceil(characters / 1_000),
   speak: (characters: number) => Math.ceil((characters / 1_000) * TEXT_TO_SPEECH_PER_1000),
 };
 

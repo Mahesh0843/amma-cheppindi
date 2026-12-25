@@ -49,6 +49,13 @@ export async function transcribe(env: SarvamEnv, wav: ArrayBuffer, keyterms: str
   return { transcript: data.transcript ?? "", language: data.language_code ?? null };
 }
 
+/** Sarvam 105B: one chat request. Returns the text of the answer. */
+export async function chat(env: SarvamEnv, step: string, options: object): Promise<string> {
+  const res = await postJson(env, step, "/v2/chat/completions", { model: "sarvam-105b-conversations", ...options });
+  const data = (await res.json()) as { choices?: { message?: { content?: string | null } }[] };
+  return data.choices?.[0]?.message?.content ?? "";
+}
+
 /** Prism: how likely it is that this note needs attention right now. */
 export async function urgentProbability(env: SarvamEnv, transcript: string): Promise<number | null> {
   const res = await postJson(env, "decision", "/v2/systemone", {
@@ -115,8 +122,7 @@ export async function writeGist(env: SarvamEnv, note: Note): Promise<Gist> {
   const { name, script, example } = SPOKEN[note.language];
   const language = `${name}, in ${script}`;
   const { reply, ...sample } = example;
-  const res = await postJson(env, "summary", "/v2/chat/completions", {
-    model: "sarvam-105b-conversations",
+  const content = await chat(env, "summary", {
     temperature: 0.2,
     max_tokens: 900,
     response_format: { type: "json_schema", json_schema: { name: "voice_note", strict: true, schema: GIST_SCHEMA } },
@@ -149,10 +155,9 @@ export async function writeGist(env: SarvamEnv, note: Note): Promise<Gist> {
       },
     ],
   });
-  const data = (await res.json()) as { choices?: { message?: { content?: string | null } }[] };
   let parsed: Record<string, unknown>;
   try {
-    parsed = JSON.parse(data.choices?.[0]?.message?.content ?? "") as Record<string, unknown>;
+    parsed = JSON.parse(content) as Record<string, unknown>;
   } catch {
     throw new SarvamError(502, "summary");
   }

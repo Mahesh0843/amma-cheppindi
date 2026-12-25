@@ -1,14 +1,18 @@
 import { type Budget, cost, indiaDay } from "./budget";
 import { isSpoken } from "./languages";
+import type { Mailbox } from "./mailbox";
+import { reply, type Turn } from "./reply";
 import { gist, SarvamError, type SarvamEnv, speak, transcribe, urgentProbability } from "./sarvam";
 import { urgencyFrom } from "./urgency";
 
 export { Budget } from "./budget";
+export { Mailbox } from "./mailbox";
 
 export interface Env extends SarvamEnv {
   ASSETS: Fetcher;
   LIMITER?: RateLimit;
   BUDGET: DurableObjectNamespace<Budget>;
+  MAILBOX: DurableObjectNamespace<Mailbox>;
   RUPEES_PER_DAY: string;
   RUPEES_PER_VISITOR: string;
 }
@@ -111,10 +115,73 @@ async function handleSpeak(request: Request, env: Env): Promise<Response> {
   return new Response(res.body, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
 
+function readTurns(value: unknown): Turn[] {
+  const turns = (Array.isArray(value) ? value : []).slice(-20).map((t: Record<string, unknown> | null): Turn => ({
+    who: t?.who === "assistant" ? "assistant" : "caller",
+    text: text(t?.text, 2_000),
+  })).filter((t) => t.text);
+  if (turns.at(-1)?.who !== "caller") throw new BadRequest("empty_turns");
+  return turns;
+}
+
+async function handleReply(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  if (!isSpoken(body.language)) throw new BadRequest("bad_language");
+  const turns = readTurns(body.turns);
+  await charge(request, env, cost.reply(turns.reduce((sum, t) => sum + t.text.length, 0)));
+  return json(await reply(env, {
+    owner: text(body.owner, 60) || "the owner",
+    caller: text(body.caller, 60) || "the caller",
+    relation: text(body.relation, 40),
+    status: text(body.status, 200),
+    language: body.language,
+    turns,
+    now: new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", hour: "numeric", minute: "2-digit" }).format(),
+  }));
+}
+
+const ID = /^[\w-]{16,64}$/;
+const id = (value: unknown): string => {
+  if (typeof value !== "string" || !ID.test(value)) throw new BadRequest("bad_id");
+  return value;
+};
+const locked = (value: unknown): string => {
+  if (typeof value !== "string" || !value || value.length > 40_000) throw new BadRequest("bad_data");
+  return value;
+};
+
+// The mailbox id is sent in the body, not the URL, so it stays out of request logs.
+async function handleBox(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  const box = env.MAILBOX.get(env.MAILBOX.idFromName(id(body.box)));
+  const missing = () => json({ error: "no_box" }, 404);
+  switch (body.action) {
+    case "save":
+      return (await box.save(id(body.owner), locked(body.data))) ? json({ ok: true }) : missing();
+    case "read": {
+      const data = await box.read();
+      return data ? json({ data }) : missing();
+    }
+    case "leave":
+      return (await box.leave(id(body.note), locked(body.data), body.done === true)) ? json({ ok: true }) : missing();
+    case "take": {
+      const saved = (Array.isArray(body.saved) ? body.saved : []).slice(0, 50).map(id);
+      const notes = await box.take(id(body.owner), saved);
+      return notes ? json({ notes }) : missing();
+    }
+    case "remove":
+      return (await box.remove(id(body.owner))) ? json({ ok: true }) : missing();
+    default:
+      throw new BadRequest("bad_action");
+  }
+}
+
 const ROUTES: Record<string, (request: Request, env: Env) => Promise<Response>> = {
   "/api/transcribe": handleTranscribe,
   "/api/understand": handleUnderstand,
   "/api/speak": handleSpeak,
+  "/api/reply": handleReply,
+  "/api/box": handleBox,
 };
 
 export default {
@@ -132,7 +199,9 @@ export default {
     if (!env.SARVAM_API_KEY) return json({ error: "no_key" }, 503);
 
     const visitor = request.headers.get("cf-connecting-ip") ?? "local";
-    if (env.LIMITER && !(await env.LIMITER.limit({ key: visitor })).success) return json({ error: "slow_down" }, 429);
+    // Looking for new call notes costs nothing, so it must not use up the limit for Sarvam calls.
+    const key = url.pathname === "/api/box" ? `box ${visitor}` : visitor;
+    if (env.LIMITER && !(await env.LIMITER.limit({ key })).success) return json({ error: "slow_down" }, 429);
 
     try {
       return await route(request, env);

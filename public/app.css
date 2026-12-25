@@ -67,3 +67,16 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .25rem; }
 legend { font-weight: 600; padding: 0; }
 .choice { display: flex; gap: .6rem; align-items: center; min-height: 2.75rem; }
 .choice input { width: 1.25rem; height: 1.25rem; accent-color: var(--leaf); }
+.calling { padding-bottom: 1.5rem; }
+.calling main { justify-items: center; text-align: center; gap: 1.25rem; padding-top: 2.5rem; font-size: 1.125rem; }
+.calling h1 { font-size: 1.8rem; line-height: 1.35; }
+.state { font-size: 1.35rem; font-weight: 600; min-height: 2.2em; }
+.round { width: 11rem; height: 11rem; border-radius: 50%; background: var(--leaf); color: var(--on-leaf); font-size: 1.35rem; font-weight: 700; padding: 1rem; }
+.round.end { background: #a3261b; color: #fff; }
+.round:disabled { opacity: .5; }
+[hidden] { display: none !important; }
+.lines { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: .6rem; text-align: start; }
+.lines li { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: .6rem .9rem; overflow-wrap: anywhere; }
+.lines li.caller { border-color: var(--leaf); }
+.lines strong { display: block; font-size: .8125rem; color: var(--soft); }
+.link { overflow-wrap: anywhere; font-size: .875rem; background: var(--paper); border-radius: .6rem; padding: .6rem .75rem; user-select: all; }

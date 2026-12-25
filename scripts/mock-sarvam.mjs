@@ -34,6 +34,11 @@ const routes = {
   async "/v2/chat/completions"(req) {
     const b = await req.json();
     if (b.model !== "sarvam-105b-conversations" || !b.response_format?.json_schema?.strict || !b.max_tokens) return [400];
+    if (b.response_format.json_schema.name === "call_reply") {
+      const last = b.messages.at(-1).content;
+      const content = JSON.stringify({ say: "సరే అమ్మా, చెప్తాను. ఇంకేమైనా ఉందా?", end: last.includes("వీలైనప్పుడు") });
+      return [200, { choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }] }];
+    }
     const content = JSON.stringify({
       spoken: "అమ్మ చెప్పింది: గుడికి వెళ్ళి వచ్చింది, మోకాలు కొంచెం నొప్పిగా ఉంది. ఊరికి ఎప్పుడు వస్తావని అడుగుతోంది.",
       ask: ["మోకాలి నొప్పి ఎలా ఉంది?"],
