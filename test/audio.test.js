@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RATE, splitPoints, toWav } from "../public/js/audio.js";
+import { hasSound, RATE, splitPoints, toWav } from "../public/js/audio.js";
 
 const noise = (seconds) => new Float32Array(seconds * RATE).fill(0.5);
 
@@ -30,6 +30,14 @@ describe("splitPoints", () => {
   it("returns nothing for an empty file", () => {
     expect(splitPoints(new Float32Array(0))).toEqual([]);
   });
+});
+
+it("hasSound skips silence and faint hiss, but keeps a quiet voice", () => {
+  const seconds = (level) => new Float32Array(3 * RATE).fill(level);
+  expect(hasSound(new Float32Array(0))).toBe(false);
+  expect(hasSound(seconds(0))).toBe(false);
+  expect(hasSound(seconds(0.001))).toBe(false);
+  expect(hasSound(seconds(0).fill(0.01, 2 * RATE, 2 * RATE + 3200))).toBe(true);
 });
 
 it("toWav writes a 16 kHz mono 16-bit header and clips loud samples", () => {

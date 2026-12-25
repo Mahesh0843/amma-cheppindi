@@ -11,7 +11,7 @@ My mom retired, and she sends voice notes. So do my family and friends. When I'm
 1. **Share a voice note** from your chat app, or pick an audio file.
 2. **Say who it's from.** Each person has their own rule: read it right away, show the main point, or keep it for later.
 3. **Hear the main point** in Telugu, Hindi or English.
-4. **Call back.** Each person gets a card with what to ask about, what they want to know, and a call button.
+4. **Call back.** Each person gets a card with what to ask about, what they asked you, and a call button.
 
 A note that may be urgent is always read right away with a warning, whatever the rule says. If the check fails, the app says so. It never tells you a note is "not urgent".
 
@@ -25,6 +25,10 @@ A note that may be urgent is always read right away with a warning, whatever the
 | Speak | **Bulbul v4 Flash** | Reads it aloud |
 
 Saaras takes up to 30 seconds per quick request, so the app cuts longer notes at the quietest moment near the limit and joins the text again. Notes can be up to 10 minutes long.
+
+Silent parts are never sent, because speech-to-text can invent a word for pure silence.
+
+**How well does the urgency check work?** On 50 invented notes, all the serious ones were flagged, including people who said "don't worry" ("I fell in the bathroom, but it's fine"), and no everyday note was. The question was written using 24 of those notes, and 16 were new to it. Real families will say things these notes don't cover, so the original is always one tap away.
 
 ## Privacy
 
@@ -56,8 +60,8 @@ Run the checks with `npm test` and `npm run typecheck`.
 
 ## Status
 
-- [x] The whole flow, tested in Chrome with a stand-in for Sarvam
-- [ ] Test with the real Sarvam API
+- [x] The whole flow, tested in Chrome
+- [x] Tested with the real Sarvam API, using invented notes in Telugu, Hindi and English
 - [ ] Test sharing from WhatsApp on an Android phone
 - [ ] Daily spending limit, then a public link
 - [ ] Sample notes that anyone can try

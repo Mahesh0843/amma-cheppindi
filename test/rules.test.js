@@ -4,7 +4,7 @@ import { urgencyFrom } from "../src/urgency.ts";
 
 describe("urgency", () => {
   it("uses low bars, and never treats a failed check as normal", () => {
-    expect([0.95, 0.6, 0.4, 0.2, 0.05].map(urgencyFrom)).toEqual(["urgent", "urgent", "maybe", "maybe", "normal"]);
+    expect([0.95, 0.6, 0.45, 0.25, 0.18].map(urgencyFrom)).toEqual(["urgent", "urgent", "maybe", "maybe", "normal"]);
     expect(urgencyFrom(null)).toBe("unknown");
     expect(urgencyFrom(NaN)).toBe("unknown");
     expect(FLAGS.unknown).toContain("Please listen");

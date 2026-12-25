@@ -246,7 +246,7 @@ function callCard({ person, ask, tell, noteIds }) {
     el("div", { className: "who" }, el("h3", {}, `Call ${person.name}`),
       el("span", { className: "soft" }, noteIds.length === 1 ? "1 note" : `${noteIds.length} notes`)),
     talkList("Ask about", ask),
-    talkList("They want to know", tell),
+    talkList("They asked you", tell),
     el("div", { className: "row" },
       phone ? el("a", { className: "main", href: `tel:${phone}` }, `Call ${person.name}`)
         : button("Add phone number", "plain", () => editPerson(person)),

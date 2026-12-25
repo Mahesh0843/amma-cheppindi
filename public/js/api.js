@@ -1,4 +1,4 @@
-import { decode, MAX_NOTE_SECONDS, RATE, splitPoints, toWav } from "./audio.js";
+import { decode, hasSound, MAX_NOTE_SECONDS, RATE, splitPoints, toWav } from "./audio.js";
 
 const MESSAGES = {
   no_key: "The Sarvam key is not set up on the server yet.",
@@ -40,7 +40,7 @@ export async function transcribe(blob, keyterms, onProgress) {
     throw new NoteError("unreadable");
   }
   if (samples.length > MAX_NOTE_SECONDS * RATE) throw new NoteError("too_long");
-  const pieces = splitPoints(samples);
+  const pieces = splitPoints(samples).filter(([start, end]) => hasSound(samples.subarray(start, end)));
   const texts = new Array(pieces.length);
   const headers = { "content-type": "audio/wav", "x-keyterms": encodeURIComponent(JSON.stringify(keyterms)) };
   let next = 0;

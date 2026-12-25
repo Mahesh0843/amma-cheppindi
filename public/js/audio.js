@@ -6,6 +6,20 @@ export const MAX_NOTE_SECONDS = 10 * 60;
 const SEARCH_SECONDS = 8;
 const FRAME = RATE / 10;
 
+/**
+ * True if any tenth of a second is louder than faint hiss. Speech-to-text can
+ * invent a word for pure silence, so silent pieces are never sent.
+ */
+export function hasSound(samples) {
+  const quiet = 0.002 ** 2 * FRAME;
+  for (let at = 0; at < samples.length; at += FRAME) {
+    let energy = 0;
+    for (let i = at; i < Math.min(at + FRAME, samples.length); i++) energy += samples[i] * samples[i];
+    if (energy > quiet) return true;
+  }
+  return false;
+}
+
 /** Returns [start, end] sample ranges that cover the whole note with no gaps. */
 export function splitPoints(samples, maxSeconds = MAX_PIECE_SECONDS) {
   const max = maxSeconds * RATE;
