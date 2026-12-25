@@ -1,0 +1,68 @@
+# అమ్మ చెప్పింది · Amma Cheppindi ("Mom said")
+
+**Too busy to play a voice note? Share it here. You hear the main point, and you know what to talk about when you call back.**
+
+Built for the Sarvam Year-End Hackathon, Resolution 06: *Call Family More*.
+
+My mom retired, and she sends voice notes. So do my family and friends. When I'm busy or outside, I can't play them all, and by evening I've forgotten to call. This app doesn't answer for me. It helps me call.
+
+## What it does
+
+1. **Share a voice note** from your chat app, or pick an audio file.
+2. **Say who it's from.** Each person has their own rule: read it right away, show the main point, or keep it for later.
+3. **Hear the main point** in Telugu, Hindi or English.
+4. **Call back.** Each person gets a card with what to ask about, what they want to know, and a call button.
+
+A note that may be urgent is always read right away with a warning, whatever the rule says. If the check fails, the app says so. It never tells you a note is "not urgent".
+
+## How Sarvam is used
+
+| Step | Product | Job |
+|---|---|---|
+| Listen | **Saaras v4** | Turns the note into text, helped by names and places you add for each person |
+| Decide | **Sarvam Prism** | Gives the chance that the note needs attention now |
+| Understand | **Sarvam 105B** | Writes the main point and the call-back list as structured JSON |
+| Speak | **Bulbul v4 Flash** | Reads it aloud |
+
+Saaras takes up to 30 seconds per quick request, so the app cuts longer notes at the quietest moment near the limit and joins the text again. Notes can be up to 10 minutes long.
+
+## Privacy
+
+- People and notes are saved only in your browser. The server has no database.
+- The sound and words are sent to Sarvam AI to be understood. Please tell your family.
+- The server does not log what notes say.
+
+## Run it
+
+You need Node.js 22 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management).
+
+```sh
+npm install
+cp .dev.vars.example .dev.vars   # then put your key in .dev.vars
+npm run dev
+```
+
+Open the address it prints. `.dev.vars` is ignored by git, so your key stays on your computer.
+
+**Without a key,** you can try the app with invented answers. Run each line in its own terminal:
+
+```sh
+node scripts/mock-sarvam.mjs some-speech.mp3
+npx wrangler dev --var SARVAM_BASE:http://127.0.0.1:8799 --var SARVAM_API_KEY:mock
+```
+
+Run the checks with `npm test` and `npm run typecheck`.
+
+## Status
+
+- [x] The whole flow, tested in Chrome with a stand-in for Sarvam
+- [ ] Test with the real Sarvam API
+- [ ] Test sharing from WhatsApp on an Android phone
+- [ ] Daily spending limit, then a public link
+- [ ] Sample notes that anyone can try
+
+## Limits
+
+- Android and Chrome only for sharing. On other devices, use "Add a voice note".
+- A shared file doesn't say who sent it, so you choose the person.
+- Summaries can be wrong. The original note is always there to play.

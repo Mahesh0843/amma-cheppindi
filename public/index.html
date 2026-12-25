@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amma Cheppindi</title>
+<meta name="description" content="Listens to your family's voice notes when you can't, and reminds you to call back.">
+<meta name="theme-color" content="#0c3b3a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/js/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 lang="te">అమ్మ చెప్పింది</h1>
+    <p>Amma Cheppindi · “Mom said”</p>
+  </div>
+  <label class="lang">Speak to me in
+    <select id="language"></select>
+  </label>
+</header>
+<main id="main"></main>
+<p id="status" class="status" role="status"></p>
+<nav class="bar">
+  <button id="tab-home" type="button">Notes</button>
+  <button id="add-note" class="add" type="button">Add a voice note</button>
+  <button id="tab-people" type="button">People</button>
+</nav>
+<input id="file" type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3" hidden>
+<dialog id="dialog"></dialog>
+<noscript>This app needs JavaScript.</noscript>
+</body>
+</html>
