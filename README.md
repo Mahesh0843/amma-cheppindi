@@ -2,7 +2,7 @@
 
 **Can't pick up when mom calls? She taps a link and talks to your AI assistant in her language. You hear the main point, and you know what to say when you call back.**
 
-**Try it now: https://amma-cheppindi.mahesh-singuluri53.workers.dev** (play mom yourself, or open the sample family)
+**Try it now: https://amma-cheppindi.pages.dev** (play mom yourself, or open the sample family)
 
 Built for the Sarvam Year-End Hackathon, Resolution 06: *Call Family More*.
 
@@ -91,7 +91,7 @@ Run the checks with `npm test` and `npm run typecheck`.
 - [x] Talking to the assistant, tested in Chrome with the real Sarvam API and a made-up mother with an AI voice
 - [ ] Test a call on a real phone with a real voice
 - [ ] Answer real phone calls, with a rented number
-- [x] A public link: https://amma-cheppindi.mahesh-singuluri53.workers.dev
+- [x] A public link: https://amma-cheppindi.pages.dev
 
 ## Limits
 

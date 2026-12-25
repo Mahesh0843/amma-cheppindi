@@ -1,0 +1,9 @@
+# A second address for the same app: https://amma-cheppindi.pages.dev
+# It only passes requests on, so deploy it once: npm run deploy:pages
+name = "amma-cheppindi"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./site"
+
+[[services]]
+binding = "APP"
+service = "amma-cheppindi"
