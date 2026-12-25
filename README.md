@@ -2,6 +2,8 @@
 
 **Too busy to play a voice note? Share it here. You hear the main point, and you know what to talk about when you call back.**
 
+**Try it now: https://amma-cheppindi.mahesh-singuluri53.workers.dev** (no voice note needed, there is a sample family)
+
 Built for the Sarvam Year-End Hackathon, Resolution 06: *Call Family More*.
 
 My mom retired, and she sends voice notes. So do my family and friends. When I'm busy or outside, I can't play them. This app doesn't answer for me. It helps me call.
@@ -73,7 +75,7 @@ Run the checks with `npm test` and `npm run typecheck`.
 - [ ] Test sharing from WhatsApp on an Android phone
 - [x] A daily spending limit
 - [x] A sample family that anyone can try
-- [ ] A public link
+- [x] A public link: https://amma-cheppindi.mahesh-singuluri53.workers.dev
 
 ## Limits
 
