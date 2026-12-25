@@ -8,10 +8,12 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "hello": "node --env-file=.env scripts/hello-sarvam.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",
+    "sarvamai": "^1.1.25",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.177.0"

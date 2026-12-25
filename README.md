@@ -38,11 +38,12 @@ You need Node.js 22 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-
 
 ```sh
 npm install
-cp .dev.vars.example .dev.vars   # then put your key in .dev.vars
+cp .env.example .env   # then put your key in .env
+npm run hello              # one real call, to check the key
 npm run dev
 ```
 
-Open the address it prints. `.dev.vars` is ignored by git, so your key stays on your computer.
+Open the address it prints. `.env` is ignored by git, so your key stays on your computer.
 
 **Without a key,** you can try the app with invented answers. Run each line in its own terminal:
 
