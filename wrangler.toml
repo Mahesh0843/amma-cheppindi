@@ -1,0 +1,17 @@
+name = "amma-cheppindi"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/share"]
+
+# Every call spends Sarvam credits, so each visitor gets a per-minute limit.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "7301"
+simple = { limit = 40, period = 60 }
+
+[vars]
+SARVAM_BASE = "https://api.sarvam.ai"
