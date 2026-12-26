@@ -1,5 +1,7 @@
 import { NoteError, removeBox, saveBox, speech, takeNotes, transcribe, understand } from "./api.js";
 import { linkFor, newBox } from "./box.js";
+import { answerNextCall, fixSetup, inPhoneApp, setup, stopAnswering } from "./phone-app.js";
+import { RING_SECONDS, STOPS } from "./phone-talk.js";
 import { callBacks, FLAGS, LANGUAGES, RULES, speaksNow, wordsToSpeak } from "./rules.js";
 import { inLanguage, isSample, loadSamples, sampleSpeech } from "./samples.js";
 import { all, put, remove, takeShared } from "./store.js";
@@ -206,10 +208,11 @@ const INVITE = {
 
 const me = () => JSON.parse(localStorage.getItem("me") ?? "null") ?? { name: "", status: "", statusAt: 0 };
 
-const shareDetails = (person) => saveBox(person.box, {
+const detailsFor = (person) => ({
   me: me().name, status: me().status, statusAt: me().statusAt,
   you: person.name, relation: person.relation, language: person.callLanguage,
 });
+const shareDetails = (person) => saveBox(person.box, detailsFor(person));
 
 async function savePerson(person) {
   await put("people", person);
@@ -325,6 +328,61 @@ async function tryCall() {
   const amma = state.people.find((p) => p.id === "sample-amma") ?? { id: "sample-amma", name: "Amma", relation: "Mother", phone: "", rule: "now", words: [] };
   await savePerson(amma);
   callLink(amma);
+}
+
+// --- Real phone calls, only in the Android app ----------------------------------
+
+const SETUP = {
+  install: ["To answer real calls, this app needs Shizuku, a free app that gives it access to call sound.", "Get Shizuku"],
+  start: ["Shizuku is installed but not running. Open it, choose \"Start via Wireless debugging\" and follow its steps. Then come back here.", "Open Shizuku"],
+  allow: ["Shizuku is running. Now let Amma Cheppindi use it.", "Allow"],
+};
+
+function answerDialog(person) {
+  const missing = setup(() => $("dialog").open && $("dialog").querySelector("#answer-setup") && answerDialog(person));
+  const close = button("Close", "plain", () => $("dialog").close());
+  if (missing !== "ready") {
+    const [text, label] = SETUP[missing];
+    return openDialog(el("div", { className: "stack", id: "answer-setup" },
+      el("h2", {}, "One thing to set up"), el("p", {}, text), el("div", { className: "row" }, button(label, "main", fixSetup), close)));
+  }
+  const now = el("p", { role: "status" });
+  const talk = el("ol", { className: "lines" });
+  const go = button("Answer the next call", "main big", async () => {
+    go.hidden = close.hidden = true;
+    stop.hidden = false;
+    talk.replaceChildren();
+    now.textContent = "Getting ready…";
+    let last = "";
+    let problem = "";
+    const run = await answerNextCall(detailsFor(person), person.box, (what, text) => {
+      if (what === "caller" || what === "assistant") {
+        talk.append(el("li", {}, el("strong", {}, what === "caller" ? `${person.name}: ` : "Assistant: "), text));
+        talk.lastChild.scrollIntoView({ block: "nearest" });
+      } else if (what === "waiting") now.textContent = "Waiting for a call. You can lock the phone.";
+      else if (what === "ringing") now.textContent = `Ringing. The assistant answers in ${RING_SECONDS} seconds, unless you pick up.`;
+      else if (what === "live") now.textContent = "The assistant is on the call.";
+      else if (what === "stop") last = STOPS[text] ?? text;
+      else if (what === "error") problem = text;
+    }).catch((error) => {
+      problem = error.message;
+      return null;
+    });
+    go.hidden = close.hidden = false;
+    stop.hidden = true;
+    if (run?.failed) problem ||= run.failed.message;
+    if (run?.saved) last = "The call has ended. The note will be in Notes in a moment.";
+    else if (run?.deaf) last = run.deaf;
+    else if (run) last = run.turns.some((t) => t.who === "caller") ? "The call has ended, but the note could not be sent." : "The call has ended. The caller said nothing, so there is no note.";
+    now.textContent = [last || "Stopped. No call will be answered.", problem && `Problem: ${problem}`].filter(Boolean).join(" ");
+    if (run?.saved) await collectCalls();
+  });
+  const stop = button("Stop", "plain danger big", stopAnswering);
+  stop.hidden = true;
+  openDialog(el("div", { className: "stack" },
+    el("h2", {}, `Answer a call from ${person.name}`),
+    el("p", {}, `The assistant answers the next call to this phone and speaks to the caller as ${person.name}, whoever it is. It answers one call, then stops.`),
+    now, talk, go, stop, close));
 }
 
 // --- Dialogs ------------------------------------------------------------------
@@ -512,7 +570,9 @@ function peopleView() {
     state.people.map((p) => el("article", { className: "card" },
       el("div", { className: "who" }, el("h3", {}, p.name), el("span", { className: "soft" }, p.relation)),
       el("p", {}, RULES[p.rule].short),
-      el("div", { className: "row" }, button(p.box ? "Call link" : "Make a call link", p.box ? "plain" : "main", () => callLink(p)), button("Edit", "plain", () => editPerson(p))))))];
+      el("div", { className: "row" },
+        inPhoneApp && button("Answer my phone", "main", () => (p.box ? answerDialog(p) : callForm(p, answerDialog))),
+        button(p.box ? "Call link" : "Make a call link", p.box || inPhoneApp ? "plain" : "main", () => callLink(p)), button("Edit", "plain", () => editPerson(p))))))];
 }
 
 function render() {
@@ -561,7 +621,8 @@ async function start() {
   } else if (share) {
     say("The voice note didn't arrive. Please share it again.");
   }
-  if ("serviceWorker" in navigator) await navigator.serviceWorker.register("/sw.js");
+  // The Android app has the pages inside it, so it needs no saved copy.
+  if ("serviceWorker" in navigator && !inPhoneApp) await navigator.serviceWorker.register("/sw.js");
   await navigator.storage?.persist?.();
   document.addEventListener("visibilitychange", collectCalls);
   setInterval(collectCalls, 30_000);

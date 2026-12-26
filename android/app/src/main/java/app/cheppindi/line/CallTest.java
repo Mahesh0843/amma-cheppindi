@@ -1,6 +1,8 @@
+package app.cheppindi.line;
+
 // One question: can this phone let a program hear a caller and speak to them, without root?
 //
-// Runs on the phone as Android's "shell" user, started from a computer by run.mjs.
+// Runs on the phone as Android's "shell" user, started from a computer by phone/test.mjs.
 //   check   needs no call. Shows what the phone offers.
 //   call    waits for one incoming call, answers it, plays beeps, repeats the caller's voice, hangs up.
 //   solo    needs no second phone: uses a call you are already in, such as a customer care menu.
@@ -9,6 +11,7 @@
 //
 // The idea of using the shell user for call sound was learned from https://github.com/hari7993/bittu (MIT).
 
+import android.annotation.SuppressLint;
 import android.app.Application;
 import android.app.Instrumentation;
 import android.content.AttributionSource;
@@ -20,6 +23,7 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.AudioTrack;
+import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.Looper;
 import android.os.Process;
@@ -30,13 +34,14 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
 
+// This runs as the shell user, which holds these permissions; an app never could.
+@SuppressLint({"MissingPermission", "WrongConstant", "PrivateApi", "DiscouragedPrivateApi", "StaticFieldLeak"})
 public class CallTest {
   static final int RATE = 16000;
   static final int FRAME = RATE / 50; // 20 ms
   static final String SHELL = "com.android.shell";
   static final int IDLE = 0, RINGING = 1, IN_CALL = 2;
   static final int CALL_LINE = AudioDeviceInfo.TYPE_TELEPHONY;
-  static final int VOICE_UPLINK = 2, VOICE_DOWNLINK = 3, VOICE_CALL = 4, USAGE_CALL_ASSISTANT = 17;
 
   static Context context;
   static AudioManager audio;
@@ -133,9 +138,10 @@ public class CallTest {
     }
   }
 
-  static void connect() throws Exception {
+  public static void connect() throws Exception {
     Class<?> type = Class.forName("android.app.ActivityThread");
-    Object thread = type.getMethod("systemMain").invoke(null);
+    Object thread = type.getMethod("currentActivityThread").invoke(null); // already there when Shizuku started us
+    if (thread == null) thread = type.getMethod("systemMain").invoke(null);
     Context system = (Context) type.getMethod("getSystemContext").invoke(thread);
     context = new ShellContext(system.createPackageContext(SHELL, 0));
     try {
@@ -223,7 +229,7 @@ public class CallTest {
   static AudioRecord listener(int way) throws Throwable {
     AudioRecord r = way == 0
         ? (AudioRecord) AudioManager.class.getMethod("getCallDownlinkExtractionAudioRecord", AudioFormat.class).invoke(audio, format(AudioFormat.CHANNEL_IN_MONO))
-        : new AudioRecord.Builder().setContext(context).setAudioSource(way == 1 ? VOICE_DOWNLINK : VOICE_CALL)
+        : new AudioRecord.Builder().setContext(context).setAudioSource(way == 1 ? MediaRecorder.AudioSource.VOICE_DOWNLINK : MediaRecorder.AudioSource.VOICE_CALL)
             .setAudioFormat(format(AudioFormat.CHANNEL_IN_MONO)).setBufferSizeInBytes(RATE / 5 * 2).build();
     if (r == null || r.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("the listener did not start");
     return r;
@@ -293,7 +299,7 @@ public class CallTest {
     int to = -1;
     try {
       t = speaker(way);
-      out = new AudioRecord.Builder().setContext(context).setAudioSource(VOICE_UPLINK)
+      out = new AudioRecord.Builder().setContext(context).setAudioSource(MediaRecorder.AudioSource.VOICE_UPLINK)
           .setAudioFormat(format(AudioFormat.CHANNEL_IN_MONO)).setBufferSizeInBytes(RATE * 2).build();
       out.startRecording();
       if (out.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) throw new IllegalStateException("the phone did not let it check the outgoing side");

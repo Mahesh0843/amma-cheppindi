@@ -1,50 +1,9 @@
 // Runs CallTest on a phone connected by USB. Nothing is installed: the test is copied over, run, and deleted.
 //   npm run phone:test    with a second phone
 //   npm run phone:solo    with only this phone, during a call to an automated number
-import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-
-const here = fileURLToPath(new URL('.', import.meta.url))
-const windows = process.platform === 'win32'
-const ON_PHONE = '/data/local/tmp/call-test.jar'
-
-class Stop extends Error {}
-
-const sdk = [process.env.ANDROID_HOME, join(homedir(), 'android-sdk'), process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Android', 'Sdk')]
-  .find((p) => p && existsSync(join(p, 'platform-tools')))
-const adbPath = process.env.ADB || (sdk && join(sdk, 'platform-tools', windows ? 'adb.exe' : 'adb'))
-// A stand-in phone for checking this script: ADB can point at a .mjs file.
-const adbArgs = (args) => adbPath.endsWith('.mjs') ? [process.execPath, [adbPath, ...args]] : [adbPath, args]
-const adb = (...args) => { const [file, rest] = adbArgs(args); return execFileSync(file, rest, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }
-
-function latest(folder) {
-  const all = readdirSync(join(sdk, folder)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-  if (!all.length) throw new Stop(`Android ${folder} are missing in ${sdk}.`)
-  return join(sdk, folder, all.at(-1))
-}
-
-export function build(out) {
-  rmSync(out, { recursive: true, force: true })
-  mkdirSync(join(out, 'classes'), { recursive: true })
-  const android = join(latest('platforms'), 'android.jar')
-  execFileSync('javac', ['-nowarn', '-Xlint:-options', '-XDsuppressNotes', '-source', '11', '-target', '11', '-encoding', 'UTF-8', '-classpath', android, '-d', join(out, 'classes'), join(here, 'CallTest.java')], { stdio: 'inherit' })
-  const classes = readdirSync(join(out, 'classes')).map((f) => join(out, 'classes', f))
-  const jar = join(out, 'call-test.jar')
-  execFileSync('java', ['-cp', join(latest('build-tools'), 'lib', 'd8.jar'), 'com.android.tools.r8.D8', '--min-api', '31', '--lib', android, '--output', jar, ...classes], { stdio: 'inherit' })
-  return jar
-}
-
-function findPhone() {
-  const phones = adb('devices').split('\n').slice(1).map((l) => l.trim().split(/\s+/)).filter((p) => p[1])
-  if (!phones.length) throw new Stop('No phone found. Connect it with a USB cable that carries data, and switch on USB debugging in Developer options.')
-  if (phones.length > 1) throw new Stop('More than one phone is connected. Leave only the one you want to test.')
-  if (phones[0][1] === 'unauthorized') throw new Stop('Your phone is asking "Allow USB debugging?". Tap Allow, then run this again.')
-  if (phones[0][1] !== 'device') throw new Stop(`The phone is connected but not ready (${phones[0][1]}). Unplug it, plug it in again, and run this again.`)
-}
+import { ask, prepare, start, Stop, tidy } from './adb.mjs'
 
 const LINES = {
   WAITING: '\nNow call this phone from another phone. (Waiting 3 minutes.)\nIt will answer the first call that comes, 4 seconds after it rings.',
@@ -73,8 +32,7 @@ const STOPS = {
 
 function onPhone(mode) {
   return new Promise((resolve, reject) => {
-    const [file, args] = adbArgs(['shell', `CLASSPATH=${ON_PHONE} app_process /system/bin CallTest ${mode}`])
-    const child = spawn(file, args, { stdio: ['pipe', 'pipe', 'inherit'] })
+    const child = start('CallTest', mode)
     const found = []
     createInterface({ input: child.stdout }).on('line', (line) => {
       found.push(line)
@@ -84,13 +42,6 @@ function onPhone(mode) {
     child.on('error', reject)
     child.on('close', () => resolve(found))
   })
-}
-
-/** Asks one question. Gives undefined if nobody is there to answer. */
-async function ask(lines, question) {
-  process.stdout.write(question)
-  const { value, done } = await lines.next()
-  return done ? undefined : value.trim()
 }
 
 /** What the caller really heard decides; the phone's own report only explains it. */
@@ -119,15 +70,10 @@ export function soloVerdict(found) {
 }
 
 async function main() {
-  if (!adbPath || !existsSync(adbPath)) throw new Stop('Android platform-tools were not found. Set ANDROID_HOME to your Android SDK folder.')
-  findPhone()
-  console.log('Phone found. Preparing the test...')
-  const out = join(tmpdir(), 'call-test-build')
+  prepare()
   const keyboard = createInterface({ input: process.stdin, terminal: false })
   const lines = keyboard[Symbol.asyncIterator]()
   process.on('SIGINT', () => { tidy(); process.exit(130) })
-  adb('push', build(out), ON_PHONE)
-  rmSync(out, { recursive: true, force: true })
   try {
     const check = await onPhone('check')
     if (check.some((l) => l.startsWith('STOP'))) return
@@ -151,13 +97,6 @@ async function main() {
     keyboard.close()
     tidy()
   }
-}
-
-/** The cable may have been pulled out, so this is allowed to fail. */
-function tidy() {
-  try { adb('shell', `CLASSPATH=${ON_PHONE} app_process /system/bin CallTest tidy`) }
-  catch { console.log('Could not tidy up. If your microphone is silent in calls, restart the phone.') }
-  try { adb('shell', 'rm', '-f', ON_PHONE) } catch {}
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

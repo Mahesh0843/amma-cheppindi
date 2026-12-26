@@ -10,8 +10,9 @@
     "deploy:pages": "wrangler pages deploy --cwd pages --branch main",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "phone:test": "node phone-test/run.mjs",
-    "phone:solo": "node phone-test/run.mjs --solo",
+    "phone:agent": "node phone/agent.mjs",
+    "phone:test": "node phone/test.mjs",
+    "phone:solo": "node phone/test.mjs --solo",
     "hello": "node --env-file=.env scripts/hello-sarvam.mjs"
   },
   "devDependencies": {
